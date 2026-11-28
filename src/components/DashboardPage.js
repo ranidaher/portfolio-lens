@@ -1191,7 +1191,7 @@ export default function DashboardPage({ user }) {
                 ) : (
                   <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
                     <table>
-                      <thead><tr><th>Asset Class</th><th style={{ textAlign: 'right' }}>Current</th><th style={{ textAlign: 'right' }}>Target</th><th style={{ textAlign: 'right' }}>Drift</th><th style={{ textAlign: 'right' }}>$ Gap</th><th style={{ width: 200 }}>Visual</th></tr></thead>
+                      <thead><tr><th>Asset Class</th><th style={{ textAlign: 'right' }}>Current</th><th style={{ textAlign: 'right' }}>Target</th><th style={{ textAlign: 'right' }}>Drift</th><th style={{ textAlign: 'right' }}>$ Gap</th></tr></thead>
                       <tbody>
                         {driftData.map(d => {
                           const colorKey = d.name === 'Equities' ? 'equity' : d.name === 'Bonds' ? 'bond' : d.name === 'Cash / MMF' ? 'cash_mmf' : d.name === 'Commodities' ? 'commodity' : 'real_estate';
@@ -1206,14 +1206,6 @@ export default function DashboardPage({ user }) {
                               </td>
                               <td style={{ textAlign: 'right', fontWeight: 600, color: Math.abs(d.gapUSD) < 1000 ? 'var(--text-muted)' : d.gapUSD > 0 ? 'var(--danger)' : 'var(--success)' }}>
                                 {d.gapUSD > 0 ? '+' : ''}${fmtRound(d.gapUSD)}
-                              </td>
-                              <td>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 4, height: 20 }}>
-                                  <div style={{ flex: 1, background: 'var(--bg-secondary)', borderRadius: 4, height: 8, position: 'relative', overflow: 'hidden' }}>
-                                    <div style={{ position: 'absolute', left: 0, top: 0, height: '100%', width: `${Math.min(d.currentPct, 100)}%`, background: color, borderRadius: 4, transition: 'width 0.3s' }} />
-                                    {d.targetPct > 0 && <div style={{ position: 'absolute', left: `${Math.min(d.targetPct, 100)}%`, top: -2, width: 2, height: 12, background: 'var(--text-primary)', borderRadius: 1 }} />}
-                                  </div>
-                                </div>
                               </td>
                             </tr>
                           );
@@ -1471,7 +1463,7 @@ export default function DashboardPage({ user }) {
             </div>
             <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
               <table>
-                <thead><tr><th>Ticker</th><th>Name</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Value (USD)</th><th style={{ textAlign: 'right' }}>% Net Worth</th><th style={{ textAlign: 'right' }}>% Liquid</th><th style={{ textAlign: 'right' }}>% Eq+Cmdty</th><th style={{ textAlign: 'right' }}>P&L</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'right' }}>Volatility</th><th style={{ textAlign: 'right' }}>Daily VaR (USD)</th><th style={{ textAlign: 'right' }}>Risk</th></tr></thead>
+                <thead><tr><th>Ticker</th><th style={{ textAlign: 'right' }}>Avg Cost</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Value (USD)</th><th style={{ textAlign: 'right' }}>% Net Worth</th><th style={{ textAlign: 'right' }}>P&L</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'right' }}>Volatility</th><th style={{ textAlign: 'right' }}>Daily VaR (USD)</th></tr></thead>
                 <tbody>
                   {[
                     { label: 'CORE EQUITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'equity' && h.classification !== 'thematic') },
@@ -1482,7 +1474,7 @@ export default function DashboardPage({ user }) {
                   ].filter(g => g.holdings.length > 0).map(group => (
                     <React.Fragment key={group.label}>
                       <tr>
-                        <td colSpan={12} style={{ background: 'var(--bg-secondary)', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.08em', padding: '6px 12px' }}>{group.label}</td>
+                        <td colSpan={9} style={{ background: 'var(--bg-secondary)', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.08em', padding: '6px 12px' }}>{group.label}</td>
                       </tr>
                       {group.holdings.map((h, i) => {
                         const vol = volatilityData[h.ticker];
@@ -1502,12 +1494,10 @@ export default function DashboardPage({ user }) {
                         return (
                           <tr key={i}>
                             <td style={{ fontWeight: 600, fontFamily: 'monospace', letterSpacing: '0.04em' }}>{h.ticker}</td>
-                            <td>{h.name}</td>
+                            <td style={{ textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)' }}>{h.currency} {fmt(h.shares > 0 && h.fxRate ? (h.costBasisUSD / h.fxRate) / h.shares : 0)}</td>
                             <td style={{ textAlign: 'right', fontSize: 13 }}>{h.currency} {fmt(h.currentPrice)}</td>
                             <td style={{ textAlign: 'right', fontWeight: 500 }}>${fmtRound(h.marketValueUSD)}</td>
                             <td style={{ textAlign: 'right' }}>{weight.toFixed(1)}%</td>
-                            <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>{weightLiquid.toFixed(1)}%</td>
-                            <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>{weightEqCmdty !== null ? `${weightEqCmdty.toFixed(1)}%` : '\u2014'}</td>
                             <td style={{ textAlign: 'right', fontWeight: 500, color: plPct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                               {plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%
                             </td>
@@ -1516,7 +1506,6 @@ export default function DashboardPage({ user }) {
                             </td>
                             <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>{annualVol ? `${annualVol.toFixed(1)}%` : '\u2014'}</td>
                             <td style={{ textAlign: 'right', color: 'var(--danger)' }}>{dailyVaR ? `$${fmtRound(dailyVaR)}` : '\u2014'}</td>
-                            <td style={{ textAlign: 'right' }}><span style={{ fontSize: 12, fontWeight: 600, color: riskColor }}>{riskLevel}</span></td>
                           </tr>
                         );
                       })}
