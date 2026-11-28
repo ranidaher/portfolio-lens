@@ -1463,7 +1463,7 @@ export default function DashboardPage({ user }) {
             </div>
             <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
               <table>
-                <thead><tr><th>Ticker</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'right' }}>Avg Cost</th><th style={{ textAlign: 'right' }}>Value (USD)</th><th style={{ textAlign: 'right' }}>% Net Worth</th><th style={{ textAlign: 'right' }}>P&L</th><th style={{ textAlign: 'right' }}>Volatility</th><th style={{ textAlign: 'right' }}>Daily VaR (USD)</th></tr></thead>
+                <thead><tr><th>Ticker</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'right' }}>P&L</th><th style={{ textAlign: 'right' }}>Avg Cost</th><th style={{ textAlign: 'right' }}>Value (USD)</th><th style={{ textAlign: 'right' }}>% Net Worth</th><th style={{ textAlign: 'right' }}>Volatility</th><th style={{ textAlign: 'right' }}>Daily VaR (USD)</th></tr></thead>
                 <tbody>
                   {[
                     { label: 'CORE EQUITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'equity' && h.classification !== 'thematic') },
@@ -1498,12 +1498,12 @@ export default function DashboardPage({ user }) {
                             <td style={{ textAlign: 'right', color: h.dailyChangePct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                               {h.dailyChangePct >= 0 ? '+' : ''}{h.dailyChangePct.toFixed(2)}%
                             </td>
-                            <td style={{ textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)' }}>{h.currency} {fmt(h.shares > 0 && h.fxRate ? (h.costBasisUSD / h.fxRate) / h.shares : 0)}</td>
-                            <td style={{ textAlign: 'right', fontWeight: 500 }}>${fmtRound(h.marketValueUSD)}</td>
-                            <td style={{ textAlign: 'right' }}>{weight.toFixed(1)}%</td>
                             <td style={{ textAlign: 'right', fontWeight: 500, color: plPct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                               {plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%
                             </td>
+                            <td style={{ textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)' }}>{h.currency} {fmt(h.shares > 0 && h.fxRate ? (h.costBasisUSD / h.fxRate) / h.shares : 0)}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 500 }}>${fmtRound(h.marketValueUSD)}</td>
+                            <td style={{ textAlign: 'right' }}>{weight.toFixed(1)}%</td>
                             <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>{annualVol ? `${annualVol.toFixed(1)}%` : '\u2014'}</td>
                             <td style={{ textAlign: 'right', color: 'var(--danger)' }}>{dailyVaR ? `$${fmtRound(dailyVaR)}` : '\u2014'}</td>
                           </tr>
