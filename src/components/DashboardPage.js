@@ -1000,6 +1000,76 @@ export default function DashboardPage({ user }) {
             </div>
           )}
 
+          {/* Combined Holdings & Risk Table */}
+          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Holdings & Risk</div>
+              {(() => {
+                const totalDailyVaR = aggregatedHoldings.filter(h => h.assetClass !== 'cash_mmf').reduce((s, h) => {
+                  const vol = volatilityData[h.ticker];
+                  return s + (vol?.daily ? h.marketValueUSD * (vol.daily / 100) * 1.65 : 0);
+                }, 0);
+                return totalDailyVaR > 0 ? <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Portfolio Daily VaR (95%): <strong style={{ color: 'var(--danger)' }}>${fmtRound(totalDailyVaR)} USD</strong></div> : null;
+              })()}
+            </div>
+            <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
+              <table>
+                <thead><tr><th>Ticker</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'right' }}>P&L</th><th style={{ textAlign: 'right' }}>Avg Cost</th><th style={{ textAlign: 'right' }}>Value (USD)</th><th style={{ textAlign: 'right' }}>% Net Worth</th><th style={{ textAlign: 'right' }}>Volatility</th><th style={{ textAlign: 'right' }}>Daily VaR (USD)</th></tr></thead>
+                <tbody>
+                  {[
+                    { label: 'CORE EQUITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'equity' && h.classification !== 'thematic') },
+                    { label: 'THEMATIC EQUITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'equity' && h.classification === 'thematic') },
+                    { label: 'COMMODITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'commodity') },
+                    { label: 'CASH / MMF', holdings: aggregatedHoldings.filter(h => h.assetClass === 'cash_mmf') },
+                    { label: 'OTHER', holdings: aggregatedHoldings.filter(h => !['equity','commodity','cash_mmf'].includes(h.assetClass)) },
+                  ].filter(g => g.holdings.length > 0).map(group => (
+                    <React.Fragment key={group.label}>
+                      <tr>
+                        <td colSpan={9} style={{ background: 'var(--bg-secondary)', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.08em', padding: '6px 12px' }}>{group.label}</td>
+                      </tr>
+                      {group.holdings.map((h, i) => {
+                        const vol = volatilityData[h.ticker];
+                        const weight = totalNetWorth > 0 ? (h.marketValueUSD / totalNetWorth * 100) : 0;
+                        const weightLiquid = totalLiquid > 0 ? (h.marketValueUSD / totalLiquid * 100) : 0;
+                        const weightEqCmdty = (h.assetClass === 'equity' || h.assetClass === 'commodity') && totalEquityCommodity > 0 ? (h.marketValueUSD / totalEquityCommodity * 100) : null;
+                        const annualVol = vol?.annual || null;
+                        const dailyVol = vol?.daily || null;
+                        const dailyVaR = dailyVol ? h.marketValueUSD * (dailyVol / 100) * 1.65 : null;
+                        let riskLevel = 'Low', riskColor = 'var(--success)';
+                        if (annualVol) {
+                          const riskScore = weight * annualVol / 100;
+                          if (riskScore > 5) { riskLevel = 'High'; riskColor = 'var(--danger)'; }
+                          else if (riskScore > 2) { riskLevel = 'Medium'; riskColor = '#fbbf24'; }
+                        }
+                        const plPct = h.costBasisUSD > 0 ? (h.unrealizedPLUSD / h.costBasisUSD * 100) : 0;
+                        return (
+                          <tr key={i}>
+                            <td style={{ fontWeight: 600, fontFamily: 'monospace', letterSpacing: '0.04em' }}>{h.ticker}</td>
+                            <td style={{ textAlign: 'right', fontSize: 13 }}>{h.currency} {fmt(h.currentPrice)}</td>
+                            <td style={{ textAlign: 'right', color: h.dailyChangePct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                              {h.dailyChangePct >= 0 ? '+' : ''}{h.dailyChangePct.toFixed(2)}%
+                            </td>
+                            <td style={{ textAlign: 'right', fontWeight: 500, color: plPct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
+                              {plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%
+                            </td>
+                            <td style={{ textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)' }}>{h.currency} {fmt(h.shares > 0 && h.fxRate ? (h.costBasisUSD / h.fxRate) / h.shares : 0)}</td>
+                            <td style={{ textAlign: 'right', fontWeight: 500 }}>${fmtRound(h.marketValueUSD)}</td>
+                            <td style={{ textAlign: 'right' }}>{weight.toFixed(1)}%</td>
+                            <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>{annualVol ? `${annualVol.toFixed(1)}%` : '\u2014'}</td>
+                            <td style={{ textAlign: 'right', color: 'var(--danger)' }}>{dailyVaR ? `$${fmtRound(dailyVaR)}` : '\u2014'}</td>
+                          </tr>
+                        );
+                      })}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '8px 24px 14px' }}>
+              VaR = Value at Risk at 95% confidence. Based on 1-year historical volatility.
+            </div>
+          </div>
+
           {/* Net Worth Over Time — Stacked by Asset Class */}
           <div className="card" style={{ marginBottom: 24 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
@@ -1449,75 +1519,6 @@ export default function DashboardPage({ user }) {
             );
           })()}
 
-          {/* Combined Holdings & Risk Table */}
-          <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '18px 24px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Holdings & Risk</div>
-              {(() => {
-                const totalDailyVaR = aggregatedHoldings.filter(h => h.assetClass !== 'cash_mmf').reduce((s, h) => {
-                  const vol = volatilityData[h.ticker];
-                  return s + (vol?.daily ? h.marketValueUSD * (vol.daily / 100) * 1.65 : 0);
-                }, 0);
-                return totalDailyVaR > 0 ? <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>Portfolio Daily VaR (95%): <strong style={{ color: 'var(--danger)' }}>${fmtRound(totalDailyVaR)} USD</strong></div> : null;
-              })()}
-            </div>
-            <div className="table-container" style={{ border: 'none', borderRadius: 0 }}>
-              <table>
-                <thead><tr><th>Ticker</th><th style={{ textAlign: 'right' }}>Price</th><th style={{ textAlign: 'right' }}>Today</th><th style={{ textAlign: 'right' }}>P&L</th><th style={{ textAlign: 'right' }}>Avg Cost</th><th style={{ textAlign: 'right' }}>Value (USD)</th><th style={{ textAlign: 'right' }}>% Net Worth</th><th style={{ textAlign: 'right' }}>Volatility</th><th style={{ textAlign: 'right' }}>Daily VaR (USD)</th></tr></thead>
-                <tbody>
-                  {[
-                    { label: 'CORE EQUITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'equity' && h.classification !== 'thematic') },
-                    { label: 'THEMATIC EQUITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'equity' && h.classification === 'thematic') },
-                    { label: 'COMMODITIES', holdings: aggregatedHoldings.filter(h => h.assetClass === 'commodity') },
-                    { label: 'CASH / MMF', holdings: aggregatedHoldings.filter(h => h.assetClass === 'cash_mmf') },
-                    { label: 'OTHER', holdings: aggregatedHoldings.filter(h => !['equity','commodity','cash_mmf'].includes(h.assetClass)) },
-                  ].filter(g => g.holdings.length > 0).map(group => (
-                    <React.Fragment key={group.label}>
-                      <tr>
-                        <td colSpan={9} style={{ background: 'var(--bg-secondary)', fontSize: 10, fontWeight: 700, color: 'var(--text-muted)', letterSpacing: '0.08em', padding: '6px 12px' }}>{group.label}</td>
-                      </tr>
-                      {group.holdings.map((h, i) => {
-                        const vol = volatilityData[h.ticker];
-                        const weight = totalNetWorth > 0 ? (h.marketValueUSD / totalNetWorth * 100) : 0;
-                        const weightLiquid = totalLiquid > 0 ? (h.marketValueUSD / totalLiquid * 100) : 0;
-                        const weightEqCmdty = (h.assetClass === 'equity' || h.assetClass === 'commodity') && totalEquityCommodity > 0 ? (h.marketValueUSD / totalEquityCommodity * 100) : null;
-                        const annualVol = vol?.annual || null;
-                        const dailyVol = vol?.daily || null;
-                        const dailyVaR = dailyVol ? h.marketValueUSD * (dailyVol / 100) * 1.65 : null;
-                        let riskLevel = 'Low', riskColor = 'var(--success)';
-                        if (annualVol) {
-                          const riskScore = weight * annualVol / 100;
-                          if (riskScore > 5) { riskLevel = 'High'; riskColor = 'var(--danger)'; }
-                          else if (riskScore > 2) { riskLevel = 'Medium'; riskColor = '#fbbf24'; }
-                        }
-                        const plPct = h.costBasisUSD > 0 ? (h.unrealizedPLUSD / h.costBasisUSD * 100) : 0;
-                        return (
-                          <tr key={i}>
-                            <td style={{ fontWeight: 600, fontFamily: 'monospace', letterSpacing: '0.04em' }}>{h.ticker}</td>
-                            <td style={{ textAlign: 'right', fontSize: 13 }}>{h.currency} {fmt(h.currentPrice)}</td>
-                            <td style={{ textAlign: 'right', color: h.dailyChangePct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                              {h.dailyChangePct >= 0 ? '+' : ''}{h.dailyChangePct.toFixed(2)}%
-                            </td>
-                            <td style={{ textAlign: 'right', fontWeight: 500, color: plPct >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                              {plPct >= 0 ? '+' : ''}{plPct.toFixed(1)}%
-                            </td>
-                            <td style={{ textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)' }}>{h.currency} {fmt(h.shares > 0 && h.fxRate ? (h.costBasisUSD / h.fxRate) / h.shares : 0)}</td>
-                            <td style={{ textAlign: 'right', fontWeight: 500 }}>${fmtRound(h.marketValueUSD)}</td>
-                            <td style={{ textAlign: 'right' }}>{weight.toFixed(1)}%</td>
-                            <td style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>{annualVol ? `${annualVol.toFixed(1)}%` : '\u2014'}</td>
-                            <td style={{ textAlign: 'right', color: 'var(--danger)' }}>{dailyVaR ? `$${fmtRound(dailyVaR)}` : '\u2014'}</td>
-                          </tr>
-                        );
-                      })}
-                    </React.Fragment>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)', padding: '8px 24px 14px' }}>
-              VaR = Value at Risk at 95% confidence. Based on 1-year historical volatility.
-            </div>
-          </div>
         </>
       )}
     </div>
